@@ -1,0 +1,28 @@
+{
+  "mu_ref": [
+    0.49836020171642303,
+    0.33962929248809814,
+    0.2461879476904869
+  ],
+  "sigma_ref": [
+    0.13284238427877426,
+    0.09239383786916733,
+    0.06454440578818321
+  ],
+  "n_images": 1000,
+  "mask_threshold": 0.08,
+  "mean_spread_std": [
+    0.1694509120292374,
+    0.13248180278024282,
+    0.13346070191415288
+  ],
+  "std_spread_std": [
+    0.03531097418383953,
+    0.032421278252507714,
+    0.03419027874922977
+  ],
+  "ref_image_dir": "/mnt/Storage/dataformajor/extension/diabetic/resized_train_cropped/resized_train_cropped",
+  "ref_labels_csv": "/mnt/Storage/dataformajor/extension/diabetic/trainLabels_cropped.csv",
+  "ref_label_col": "level",
+  "ref_healthy_value": 0
+}

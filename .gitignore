@@ -1,0 +1,40 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.venv/
+venv/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# OS/editor
+.DS_Store
+*.swp
+*.swo
+
+# Local env/config overrides
+.env
+configs/paths.env
+
+# Heavy artifacts / runtime outputs
+results/tmp/
+results/cache/
+*.pth
+*.pt
+*.ckpt
+*.pkl
+*.pickle
+
+# Dataset binaries (keep only metadata CSVs in repo)
+datasets/raw/
+datasets/processed/
+# Virtual environments (matches at any depth)
+.venv/
+
+# Large output folders
+results/paper_stats/sme_perimage_outputs/
+results/paper_stats/sme_global_outputs/
+results/paper_stats/sme_perimage_outputs_smoke/
+results/paper_stats/sme_global_outputs_smoke/

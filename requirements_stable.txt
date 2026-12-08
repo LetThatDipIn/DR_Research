@@ -1,0 +1,15 @@
+# Stable, pinned stack for diabetic baseline + CIDNet enhancement evaluation
+# Python recommended: 3.8
+
+numpy==1.23.5
+pandas==1.5.3
+scikit-learn==1.1.3
+Pillow==9.5.0
+matplotlib==3.7.5
+tqdm==4.66.5
+opencv-python==4.8.1.78
+
+# DL stack (compatible with fastai v1 workflow)
+torch==1.13.1
+torchvision==0.14.1
+fastai==1.0.61

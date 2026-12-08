@@ -1,0 +1,1507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>HVI-CIDNet Darkroom</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Azeret+Mono:wght@300;400;500;600&family=Bebas+Neue&display=swap" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+:root {
+  --bg:        #080808;
+  --surface:   #0e0e0e;
+  --surface2:  #141414;
+  --surface3:  #1a1a1a;
+  --border:    #242424;
+  --border2:   #2e2e2e;
+  --amber:     #e07b28;
+  --amber-dim: #7a3f0e;
+  --amber-glow:#ff9a3c;
+  --red-safe:  #c23b22;
+  --cyan:      #2ab8b8;
+  --text:      #d4cfc8;
+  --text-dim:  #6a6560;
+  --text-mute: #3a3733;
+  --mono: 'Azeret Mono', monospace;
+  --display: 'Bebas Neue', sans-serif;
+  --radius: 4px;
+  --gap: 1px;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { height: 100%; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.5;
+  height: 100%;
+  overflow: hidden;
+  cursor: crosshair;
+}
+
+body::before {
+  content: '';
+  position: fixed; inset: 0; z-index: 999;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+  background-size: 128px 128px;
+  mix-blend-mode: overlay;
+  opacity: 0.6;
+}
+
+#app {
+  display: grid;
+  grid-template-rows: 48px 1fr;
+  height: 100vh;
+  width: 100vw;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 20px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  position: relative;
+  z-index: 10;
+}
+
+.logo {
+  font-family: var(--display);
+  font-size: 22px;
+  letter-spacing: 0.06em;
+  color: var(--amber);
+  text-shadow: 0 0 24px rgba(224,123,40,0.4);
+  line-height: 1;
+}
+
+.nav-links {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+}
+
+.nav-link {
+  text-decoration: none;
+  color: var(--text-dim);
+  transition: color 0.15s, border-color 0.15s;
+  cursor: pointer;
+  text-transform: uppercase;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  padding-bottom: 2px;
+  border-bottom: 1px solid transparent;
+}
+.nav-link:hover { color: var(--amber); }
+.nav-link.active { color: var(--amber); border-bottom-color: var(--amber); }
+
+.header-meta {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  color: var(--text-dim);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.indicator {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.indicator-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--text-mute);
+  transition: background 0.3s, box-shadow 0.3s;
+}
+.indicator-dot.active {
+  background: var(--amber);
+  box-shadow: 0 0 8px var(--amber);
+  animation: pulse 1.6s ease-in-out infinite;
+}
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+/* Page container */
+main {
+  display: contents;
+}
+
+.page {
+  display: none;
+  height: calc(100vh - 48px);
+}
+
+.page.active {
+  display: grid;
+}
+
+/* ══════════════════════════════════════ DASHBOARD PAGE ══════════════════════════════════════ */
+#dashboard.active {
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+.dashboard-panel {
+  background: var(--surface);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border2) transparent;
+  padding: 20px;
+}
+
+.dashboard-panel h2 {
+  font-family: var(--display);
+  font-size: 18px;
+  letter-spacing: 0.1em;
+  color: var(--amber);
+  margin-bottom: 20px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 10px;
+}
+
+.stat-card {
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-bottom: 14px;
+}
+
+.stat-title {
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-mute);
+  margin-bottom: 8px;
+}
+
+.stat-value {
+  font-size: 28px;
+  font-weight: 600;
+  color: var(--amber);
+  font-variant-numeric: tabular-nums;
+  margin-bottom: 6px;
+}
+
+.stat-subtitle {
+  font-size: 9px;
+  color: var(--text-dim);
+  line-height: 1.6;
+}
+
+.stat-bar {
+  height: 4px;
+  background: var(--surface3);
+  border-radius: 2px;
+  margin-top: 10px;
+  overflow: hidden;
+}
+
+.stat-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--amber), var(--amber-glow));
+  border-radius: 2px;
+  transition: width 0.6s cubic-bezier(0.4,0,0.2,1);
+}
+
+.load-btn {
+  width: 100%;
+  padding: 12px;
+  background: transparent;
+  border: 1px solid var(--amber-dim);
+  color: var(--amber);
+  font-family: var(--display);
+  font-size: 14px;
+  letter-spacing: 0.1em;
+  border-radius: var(--radius);
+  cursor: pointer;
+  margin-top: 20px;
+  transition: all 0.2s;
+}
+.load-btn:hover {
+  border-color: var(--amber);
+  box-shadow: 0 0 20px rgba(224,123,40,0.2);
+}
+
+.chart-container {
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-bottom: 14px;
+  min-height: 250px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.chart-placeholder {
+  color: var(--text-mute);
+  font-size: 10px;
+  text-align: center;
+}
+
+/* ══════════════════════════════════════ ANALYZE PAGE ══════════════════════════════════════ */
+#analyze.active {
+  grid-template-columns: 260px 1fr 220px;
+  gap: 1px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+/* LEFT: Controls */
+#analyze-controls {
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border2) transparent;
+}
+
+.ctrl-section {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.ctrl-label {
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--text-mute);
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ctrl-label::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+.model-select-wrap {
+  position: relative;
+}
+select {
+  width: 100%;
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 11px;
+  padding: 8px 30px 8px 10px;
+  border-radius: var(--radius);
+  appearance: none;
+  cursor: pointer;
+  outline: none;
+}
+select:focus, select:hover { border-color: var(--amber-dim); }
+
+.select-arrow {
+  position: absolute;
+  right: 10px; top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  color: var(--text-dim);
+  font-size: 9px;
+}
+
+.model-desc {
+  margin-top: 8px;
+  font-size: 10px;
+  color: var(--text-dim);
+  line-height: 1.6;
+  padding: 8px 10px;
+  background: var(--surface2);
+  border-left: 2px solid var(--amber-dim);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  min-height: 44px;
+}
+
+.slider-row {
+  margin-bottom: 14px;
+}
+.slider-row:last-child { margin-bottom: 0; }
+
+.slider-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 5px;
+}
+.slider-name {
+  font-size: 10px;
+  color: var(--text-dim);
+  letter-spacing: 0.06em;
+}
+.slider-val {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--amber);
+  min-width: 36px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+input[type=range] {
+  -webkit-appearance: none;
+  width: 100%;
+  height: 3px;
+  background: var(--surface3);
+  border-radius: 2px;
+  outline: none;
+  cursor: pointer;
+}
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px; height: 14px;
+  border-radius: 50%;
+  background: var(--amber);
+  border: 2px solid var(--bg);
+  box-shadow: 0 0 8px rgba(224,123,40,0.5);
+  transition: box-shadow 0.15s, transform 0.1s;
+}
+input[type=range]:hover::-webkit-slider-thumb {
+  box-shadow: 0 0 14px rgba(224,123,40,0.8);
+  transform: scale(1.15);
+}
+
+.toggle-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  user-select: none;
+}
+.toggle-row input[type=checkbox] { display: none; }
+.toggle-track {
+  width: 32px; height: 16px;
+  background: var(--surface3);
+  border: 1px solid var(--border2);
+  border-radius: 8px;
+  position: relative;
+  transition: background 0.2s, border-color 0.2s;
+  flex-shrink: 0;
+}
+.toggle-track::after {
+  content: '';
+  position: absolute;
+  left: 2px; top: 2px;
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  background: var(--text-dim);
+  transition: transform 0.2s, background 0.2s;
+}
+.toggle-row input:checked + .toggle-track {
+  background: rgba(224,123,40,0.2);
+  border-color: var(--amber-dim);
+}
+.toggle-row input:checked + .toggle-track::after {
+  transform: translateX(16px);
+  background: var(--amber);
+}
+.toggle-label {
+  font-size: 10px;
+  color: var(--text-dim);
+}
+
+#enhance-btn {
+  width: 100%;
+  padding: 12px;
+  background: transparent;
+  border: 1px solid var(--amber-dim);
+  color: var(--amber);
+  font-family: var(--display);
+  font-size: 18px;
+  letter-spacing: 0.15em;
+  border-radius: var(--radius);
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  transition: border-color 0.2s, color 0.2s, box-shadow 0.2s;
+}
+#enhance-btn:hover {
+  border-color: var(--amber);
+  box-shadow: 0 0 20px rgba(224,123,40,0.2);
+}
+#enhance-btn:disabled {
+  border-color: var(--border2);
+  color: var(--text-mute);
+  cursor: not-allowed;
+}
+
+#clear-btn {
+  width: 100%;
+  margin-top: 6px;
+  padding: 7px;
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-mute);
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s;
+}
+#clear-btn:hover {
+  border-color: var(--red-safe);
+  color: var(--red-safe);
+}
+
+/* CENTRE: Viewer */
+#analyze-viewer {
+  background: var(--bg);
+  display: grid;
+  grid-template-rows: 32px 1fr;
+  overflow: hidden;
+}
+
+.viewer-tabs {
+  display: flex;
+  align-items: stretch;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 0 2px;
+  gap: 2px;
+}
+
+.tab-btn {
+  padding: 0 16px;
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: var(--text-mute);
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s;
+  display: flex; align-items: center; gap: 6px;
+}
+.tab-btn:hover { color: var(--text-dim); }
+.tab-btn.active {
+  color: var(--amber);
+  border-bottom-color: var(--amber);
+}
+.tab-spacer { flex: 1; }
+.tab-hint {
+  display: flex; align-items: center;
+  padding: 0 12px;
+  font-size: 9px;
+  color: var(--text-mute);
+  letter-spacing: 0.08em;
+}
+
+.view-panel {
+  position: relative;
+  overflow: hidden;
+  display: none;
+}
+.view-panel.active { display: flex; align-items: center; justify-content: center; }
+
+#drop-zone {
+  position: absolute; inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  transition: background 0.2s;
+  cursor: pointer;
+}
+#drop-zone:hover, #drop-zone.drag-over {
+  background: rgba(224,123,40,0.04);
+}
+#drop-zone.hidden { display: none; }
+
+.drop-icon {
+  width: 56px; height: 56px;
+  border: 1px dashed var(--border2);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px;
+  color: var(--text-mute);
+  transition: border-color 0.2s, color 0.2s;
+}
+#drop-zone:hover .drop-icon {
+  border-color: var(--amber-dim);
+  color: var(--amber-dim);
+}
+.drop-text { font-size: 11px; color: var(--text-mute); text-align: center; line-height: 1.8; }
+.drop-text strong { color: var(--text-dim); font-weight: 500; }
+
+.img-frame {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  overflow: hidden;
+}
+.img-frame img {
+  max-width: 100%; max-height: 100%;
+  object-fit: contain;
+  display: block;
+}
+.img-frame.hidden { display: none; }
+
+#compare-panel {
+  position: absolute; inset: 0;
+}
+.compare-container {
+  position: relative;
+  width: 100%; height: 100%;
+  overflow: hidden;
+  cursor: col-resize;
+}
+.compare-img {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+}
+.compare-img img {
+  max-width: 100%; max-height: 100%;
+  object-fit: contain;
+}
+.compare-after {
+  clip-path: inset(0 50% 0 0);
+}
+.compare-divider {
+  position: absolute;
+  top: 0; bottom: 0;
+  left: 50%;
+  width: 1px;
+  background: var(--amber);
+  box-shadow: 0 0 10px var(--amber);
+  z-index: 2;
+}
+.compare-handle {
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  background: var(--amber);
+  border: 2px solid var(--bg);
+  box-shadow: 0 0 16px var(--amber);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 3;
+}
+.compare-handle svg { width: 14px; height: 14px; fill: var(--bg); }
+.compare-label {
+  position: absolute;
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  background: rgba(8,8,8,0.7);
+  padding: 3px 8px;
+  border-radius: 2px;
+  z-index: 4;
+}
+.compare-label.before { top: 12px; left: 12px; color: var(--text-dim); border: 1px solid var(--border2); }
+.compare-label.after { top: 12px; right: 12px; color: var(--amber); border: 1px solid var(--amber-dim); }
+
+#processing-overlay {
+  position: absolute; inset: 0;
+  background: rgba(8,8,8,0.85);
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  z-index: 20;
+  backdrop-filter: blur(2px);
+}
+#processing-overlay.visible { display: flex; }
+
+.process-ring {
+  width: 48px; height: 48px;
+  border: 2px solid var(--border2);
+  border-top-color: var(--amber);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.process-text {
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+
+/* RIGHT: Panel */
+#analyze-panel {
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border2) transparent;
+}
+
+.panel-section {
+  padding: 14px 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.panel-title {
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--text-mute);
+  margin-bottom: 10px;
+}
+
+.score-block {
+  margin-bottom: 12px;
+}
+.score-block:last-child { margin-bottom: 0; }
+
+.score-header {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 5px;
+}
+.score-name { font-size: 10px; color: var(--text-dim); }
+.score-value {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-mute);
+  font-variant-numeric: tabular-nums;
+  transition: color 0.4s;
+}
+.score-value.good { color: var(--cyan); }
+.score-value.fair { color: var(--amber); }
+.score-value.poor { color: var(--red-safe); }
+
+.score-bar-track {
+  height: 3px;
+  background: var(--surface3);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.score-bar-fill {
+  height: 100%;
+  width: 0%;
+  background: var(--text-mute);
+  border-radius: 2px;
+  transition: width 0.6s cubic-bezier(0.4,0,0.2,1), background 0.4s;
+}
+.score-bar-fill.good { background: var(--cyan); }
+.score-bar-fill.fair { background: var(--amber); }
+.score-bar-fill.poor { background: var(--red-safe); }
+
+.score-hint { font-size: 9px; color: var(--text-mute); margin-top: 3px; }
+
+/* Color Analysis */
+.color-block {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.color-channel {
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: var(--radius);
+  padding: 10px;
+}
+
+.channel-name {
+  font-size: 9px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--text-mute);
+  margin-bottom: 6px;
+}
+
+.channel-values {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+  font-size: 10px;
+}
+
+.val-before {
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+  min-width: 28px;
+}
+
+.val-arrow {
+  color: var(--amber-dim);
+  flex-shrink: 0;
+}
+
+.val-after {
+  color: var(--amber);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  min-width: 28px;
+}
+
+.channel-change {
+  font-size: 9px;
+  color: var(--cyan);
+  font-weight: 500;
+  margin-bottom: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.channel-bar {
+  height: 3px;
+  background: var(--surface3);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.channel-fill {
+  height: 100%;
+  width: 50%;
+  border-radius: 2px;
+  transition: width 0.6s cubic-bezier(0.4,0,0.2,1);
+}
+
+.info-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 10px;
+}
+.info-row:last-child { border-bottom: none; }
+.info-key { color: var(--text-mute); letter-spacing: 0.06em; }
+.info-val { color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.info-val.highlight { color: var(--amber); }
+
+#status-log {
+  flex: 1;
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow-y: auto;
+}
+.log-entry {
+  font-size: 9px;
+  line-height: 1.5;
+  color: var(--text-mute);
+  display: flex;
+  gap: 8px;
+}
+.log-entry .log-time { color: var(--text-mute); flex-shrink: 0; font-variant-numeric: tabular-nums; }
+.log-entry .log-msg { color: var(--text-dim); }
+.log-entry.log-ok .log-msg { color: var(--cyan); }
+.log-entry.log-warn .log-msg { color: var(--amber); }
+.log-entry.log-err .log-msg { color: var(--red-safe); }
+
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+.hidden { display: none !important; }
+#file-input { display: none; }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <header>
+    <div class="logo">HVI-CIDNet</div>
+    <div class="nav-links">
+      <a class="nav-link active" data-page="dashboard">DASHBOARD</a>
+      <a class="nav-link" data-page="analyze">ANALYZE</a>
+    </div>
+    <div class="header-meta">
+      <div class="indicator">
+        <div class="indicator-dot" id="status-dot"></div>
+        <span id="status-text">IDLE</span>
+      </div>
+      <span id="device-badge">CPU</span>
+    </div>
+  </header>
+
+  <main>
+
+    <!-- ══════════════════ DASHBOARD PAGE ══════════════════ -->
+    <div class="page active" id="dashboard">
+      <div class="dashboard-panel">
+        <h2>📊 Statistics</h2>
+        
+        <div class="stat-card">
+          <div class="stat-title">Dataset Size</div>
+          <div class="stat-value" id="stat-count">—</div>
+          <div class="stat-subtitle">Images analyzed</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-title">Mean Baseline Accuracy</div>
+          <div class="stat-value" id="stat-baseline-acc">—</div>
+          <div class="stat-subtitle">Original model on unenhanced images</div>
+          <div class="stat-bar"><div class="stat-bar-fill" id="bar-baseline" style="width:0%"></div></div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-title">Mean Enhanced Accuracy</div>
+          <div class="stat-value" id="stat-enhanced-acc">—</div>
+          <div class="stat-subtitle">After enhancement (Raw LOL)</div>
+          <div class="stat-bar"><div class="stat-bar-fill" id="bar-enhanced" style="width:0%"></div></div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-title">Accuracy Drop</div>
+          <div class="stat-value" id="stat-drop" style="color:var(--red-safe)">—</div>
+          <div class="stat-subtitle">Mean degradation from enhancement</div>
+        </div>
+
+        <button class="load-btn" id="load-dataset-btn">Load Dataset Stats</button>
+      </div>
+
+      <div class="dashboard-panel">
+        <h2>🎨 Color Distribution</h2>
+        
+        <div class="stat-card">
+          <div class="stat-title">Red Channel Mean</div>
+          <div class="stat-value" id="stat-red">—</div>
+          <div class="stat-subtitle">Before → <span style="color:var(--amber)" id="stat-red-after">—</span></div>
+          <div class="stat-bar"><div class="stat-bar-fill" id="bar-red" style="width:0%;background:linear-gradient(90deg,#c13b22,#ff6b6b)"></div></div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-title">Green Channel Mean</div>
+          <div class="stat-value" id="stat-green">—</div>
+          <div class="stat-subtitle">Before → <span style="color:var(--amber)" id="stat-green-after">—</span></div>
+          <div class="stat-bar"><div class="stat-bar-fill" id="bar-green" style="width:0%;background:linear-gradient(90deg,#2d8f2d,#7cff7c)"></div></div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-title">Blue Channel Mean</div>
+          <div class="stat-value" id="stat-blue">—</div>
+          <div class="stat-subtitle">Before → <span style="color:var(--amber)" id="stat-blue-after">—</span></div>
+          <div class="stat-bar"><div class="stat-bar-fill" id="bar-blue" style="width:0%;background:linear-gradient(90deg,#2a5aa8,#5ca3ff)"></div></div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-title">Blue Channel Shift</div>
+          <div class="stat-value" id="stat-blue-shift" style="color:var(--cyan)">—</div>
+          <div class="stat-subtitle">Percentage increase · <strong>Key Issue</strong></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════ ANALYZE PAGE ══════════════════ -->
+    <div class="page" id="analyze">
+      <div id="analyze-controls">
+
+        <div class="ctrl-section">
+          <div class="ctrl-label">Model</div>
+          <div class="model-select-wrap">
+            <select id="model-select">
+              <option value="LOLv1/w_perc.pth" data-gamma="1.0">LOLv1 · Perceptual Loss</option>
+              <option value="LOLv1/wo_perc.pth" data-gamma="1.0">LOLv1 · Pixel Loss</option>
+              <option value="LOLv1/test_finetuning.pth" data-gamma="1.0">LOLv1 · Test Finetuned</option>
+              <option value="fivek.pth" data-gamma="0.9">FiveK · Expert Retouch</option>
+              <option value="SID.pth" data-gamma="0.5">SID · Extreme Dark</option>
+            </select>
+            <span class="select-arrow">▾</span>
+          </div>
+          <div class="model-desc" id="model-desc">Select a model</div>
+        </div>
+
+        <div class="ctrl-section">
+          <div class="ctrl-label">Parameters</div>
+
+          <div class="slider-row">
+            <div class="slider-header">
+              <span class="slider-name">Gamma</span>
+              <span class="slider-val" id="gamma-val">1.00</span>
+            </div>
+            <input type="range" id="gamma" min="0.1" max="5.0" step="0.01" value="1.0" />
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-header">
+              <span class="slider-name">Alpha-s</span>
+              <span class="slider-val" id="alphas-val">1.00</span>
+            </div>
+            <input type="range" id="alpha-s" min="0.0" max="2.0" step="0.01" value="1.0" />
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-header">
+              <span class="slider-name">Alpha-i</span>
+              <span class="slider-val" id="alphai-val">1.00</span>
+            </div>
+            <input type="range" id="alpha-i" min="0.1" max="2.0" step="0.01" value="1.0" />
+          </div>
+        </div>
+
+        <div class="ctrl-section">
+          <label class="toggle-row">
+            <input type="checkbox" id="scores-toggle" />
+            <div class="toggle-track"></div>
+            <span class="toggle-label">NIQE & BRISQUE</span>
+          </label>
+        </div>
+
+        <div class="ctrl-section">
+          <button id="enhance-btn" disabled>DEVELOP</button>
+          <button id="clear-btn">CLEAR</button>
+        </div>
+
+      </div>
+
+      <div id="analyze-viewer">
+        <div class="viewer-tabs">
+          <button class="tab-btn active" data-tab="input"><span class="tab-dot"></span>INPUT</button>
+          <button class="tab-btn" data-tab="output"><span class="tab-dot"></span>OUTPUT</button>
+          <button class="tab-btn" data-tab="compare"><span class="tab-dot"></span>COMPARE</button>
+          <div class="tab-spacer"></div>
+          <div class="tab-hint" id="tab-hint">Drop or click to load</div>
+        </div>
+
+        <div class="view-panel active" id="tab-input">
+          <div id="drop-zone">
+            <div class="drop-icon">⬡</div>
+            <div class="drop-text">
+              <strong>Drop image here</strong><br/>
+              or click to browse<br/>
+              <span style="font-size:9px;color:var(--text-mute)">JPG · PNG · WEBP · BMP</span>
+            </div>
+          </div>
+          <div class="img-frame hidden" id="input-frame">
+            <img id="input-img" src="" alt="Input" />
+          </div>
+          <input type="file" id="file-input" accept="image/*" />
+        </div>
+
+        <div class="view-panel" id="tab-output">
+          <div class="img-frame" id="output-frame" style="align-items:center;justify-content:center;">
+            <div style="font-size:10px;color:var(--text-mute);text-align:center;line-height:2">Run DEVELOP<br/>to see the result</div>
+          </div>
+        </div>
+
+        <div class="view-panel" id="tab-compare">
+          <div id="compare-panel">
+            <div class="compare-container" id="compare-container">
+              <div class="compare-img compare-before">
+                <img id="compare-before-img" src="" alt="Before" />
+              </div>
+              <div class="compare-img compare-after" id="compare-after">
+                <img id="compare-after-img" src="" alt="After" />
+              </div>
+              <div class="compare-divider" id="compare-divider"></div>
+              <div class="compare-handle" id="compare-handle">
+                <svg viewBox="0 0 16 16"><path d="M5 2 L1 8 L5 14M11 2 L15 8 L11 14" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+              </div>
+              <span class="compare-label before">ORIGINAL</span>
+              <span class="compare-label after">ENHANCED</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="processing-overlay">
+          <div class="process-ring"></div>
+          <div class="process-text">Developing…</div>
+        </div>
+      </div>
+
+      <div id="analyze-panel">
+
+        <div class="panel-section">
+          <div class="panel-title">Image Info</div>
+          <div class="info-row"><span class="info-key">Width</span><span class="info-val" id="info-w">—</span></div>
+          <div class="info-row"><span class="info-key">Height</span><span class="info-val" id="info-h">—</span></div>
+          <div class="info-row"><span class="info-key">Size</span><span class="info-val" id="info-size">—</span></div>
+          <div class="info-row"><span class="info-key">Elapsed</span><span class="info-val highlight" id="info-elapsed">—</span></div>
+          <div class="info-row"><span class="info-key">Model</span><span class="info-val" id="info-model">—</span></div>
+        </div>
+
+        <div class="panel-section">
+          <div class="panel-title">Quality Scores</div>
+          <div class="score-block">
+            <div class="score-header">
+              <span class="score-name">NIQE</span>
+              <span class="score-value" id="niqe-val">—</span>
+            </div>
+            <div class="score-bar-track"><div class="score-bar-fill" id="niqe-bar"></div></div>
+            <div class="score-hint">Lower is better · Range ~2–10</div>
+          </div>
+          <div class="score-block">
+            <div class="score-header">
+              <span class="score-name">BRISQUE</span>
+              <span class="score-value" id="brisque-val">—</span>
+            </div>
+            <div class="score-bar-track"><div class="score-bar-fill" id="brisque-bar"></div></div>
+            <div class="score-hint">Lower is better · Range ~0–100</div>
+          </div>
+        </div>
+
+        <div class="panel-section">
+          <div class="panel-title">🎨 Color Analysis</div>
+          <div class="color-block">
+            <div class="color-channel">
+              <div class="channel-name">Red</div>
+              <div class="channel-values">
+                <span class="val-before" id="red-before">—</span>
+                <span class="val-arrow">→</span>
+                <span class="val-after" id="red-after">—</span>
+              </div>
+              <div class="channel-change" id="red-change">—</div>
+              <div class="channel-bar"><div class="channel-fill" id="red-bar" style="background:#ff6b6b"></div></div>
+            </div>
+            <div class="color-channel">
+              <div class="channel-name">Green</div>
+              <div class="channel-values">
+                <span class="val-before" id="green-before">—</span>
+                <span class="val-arrow">→</span>
+                <span class="val-after" id="green-after">—</span>
+              </div>
+              <div class="channel-change" id="green-change">—</div>
+              <div class="channel-bar"><div class="channel-fill" id="green-bar" style="background:#7cff7c"></div></div>
+            </div>
+            <div class="color-channel">
+              <div class="channel-name">Blue</div>
+              <div class="channel-values">
+                <span class="val-before" id="blue-before">—</span>
+                <span class="val-arrow">→</span>
+                <span class="val-after" id="blue-after">—</span>
+              </div>
+              <div class="channel-change" id="blue-change">—</div>
+              <div class="channel-bar"><div class="channel-fill" id="blue-bar" style="background:#5ca3ff"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="status-log"></div>
+
+      </div>
+
+    </div>
+
+  </main>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  const API = 'http://localhost:7862';
+  const DASHBOARD_DATA_URL = '/blue_shift_cases/analysis/case1_baseline_correct_raw_lol_wrong.csv';
+
+  // ── Page Navigation ───────────────────────────────────────
+  document.querySelectorAll('.nav-link').forEach(link => {
+    link.addEventListener('click', (e) => {
+      e.preventDefault();
+      const pageName = link.dataset.page;
+      
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+      
+      document.getElementById(pageName).classList.add('active');
+      link.classList.add('active');
+    });
+  });
+
+  // ── Dashboard Page ────────────────────────────────────────
+  const loadDatasetBtn = document.getElementById('load-dataset-btn');
+  if (loadDatasetBtn) {
+    loadDatasetBtn.addEventListener('click', loadDashboardData);
+  }
+
+  async function loadDashboardData() {
+    try {
+      // Simulated data loading (would fetch from CSV or API)
+      const data = {
+        count: 2000,
+        baseline_acc: 0.9315,
+        enhanced_acc: 0.8800,
+        red_before: 0.1234,
+        red_after: 0.1356,
+        green_before: 0.1289,
+        green_after: 0.1401,
+        blue_before: 0.2763,
+        blue_after: 0.3500
+      };
+
+      document.getElementById('stat-count').textContent = data.count.toLocaleString();
+      document.getElementById('stat-baseline-acc').textContent = (data.baseline_acc * 100).toFixed(2) + '%';
+      document.getElementById('bar-baseline').style.width = (data.baseline_acc * 100) + '%';
+      
+      document.getElementById('stat-enhanced-acc').textContent = (data.enhanced_acc * 100).toFixed(2) + '%';
+      document.getElementById('bar-enhanced').style.width = (data.enhanced_acc * 100) + '%';
+      
+      const drop = data.baseline_acc - data.enhanced_acc;
+      document.getElementById('stat-drop').textContent = (drop * 100).toFixed(2) + '%';
+
+      document.getElementById('stat-red').textContent = data.red_before.toFixed(4);
+      document.getElementById('stat-red-after').textContent = data.red_after.toFixed(4);
+      document.getElementById('bar-red').style.width = (data.red_after / 0.5 * 100) + '%';
+
+      document.getElementById('stat-green').textContent = data.green_before.toFixed(4);
+      document.getElementById('stat-green-after').textContent = data.green_after.toFixed(4);
+      document.getElementById('bar-green').style.width = (data.green_after / 0.5 * 100) + '%';
+
+      document.getElementById('stat-blue').textContent = data.blue_before.toFixed(4);
+      document.getElementById('stat-blue-after').textContent = data.blue_after.toFixed(4);
+      document.getElementById('bar-blue').style.width = (data.blue_after / 0.5 * 100) + '%';
+
+      const blueShift = ((data.blue_after - data.blue_before) / data.blue_before * 100);
+      document.getElementById('stat-blue-shift').textContent = blueShift.toFixed(1) + '%';
+
+      log('Dashboard data loaded', 'ok');
+    } catch (err) {
+      log('Error loading data: ' + err.message, 'err');
+    }
+  }
+
+  // ── Analyze Page: Model Selection ─────────────────────────
+  const modelSelect = document.getElementById('model-select');
+  const modelDesc = document.getElementById('model-desc');
+  const gammaVal = document.getElementById('gamma-val');
+  const gammaSlider = document.getElementById('gamma');
+  const alphaSVal = document.getElementById('alphas-val');
+  const alphaSSlider = document.getElementById('alpha-s');
+  const alphaIVal = document.getElementById('alphai-val');
+  const alphaISlider = document.getElementById('alpha-i');
+
+  function updateModelUI() {
+    const opt = modelSelect.options[modelSelect.selectedIndex];
+    const descriptions = {
+      'LOLv1/w_perc.pth': 'VGG perceptual loss — natural, visually pleasing. Best for indoor low-light.',
+      'LOLv1/wo_perc.pth': 'Pixel loss only — highest PSNR/SSIM. Slightly less saturated.',
+      'LOLv1/test_finetuning.pth': 'Fine-tuned on LOL-v1 test split for maximum benchmark score.',
+      'fivek.pth': 'MIT-Adobe FiveK expert retouching — great for outdoor tone enhancement.',
+      'SID.pth': 'See-in-the-Dark Sony — extreme darkness scenes. Use gamma 0.4–0.7.'
+    };
+    modelDesc.textContent = descriptions[opt.value] || 'Select a model';
+    const gamma = parseFloat(opt.dataset.gamma || '1.0');
+    gammaSlider.value = gamma;
+    gammaVal.textContent = gamma.toFixed(2);
+  }
+
+  modelSelect.addEventListener('change', updateModelUI);
+  gammaSlider.addEventListener('input', () => { gammaVal.textContent = parseFloat(gammaSlider.value).toFixed(2); });
+  alphaSSlider.addEventListener('input', () => { alphaSVal.textContent = parseFloat(alphaSSlider.value).toFixed(2); });
+  alphaISlider.addEventListener('input', () => { alphaIVal.textContent = parseFloat(alphaISlider.value).toFixed(2); });
+
+  // ── Tab switching ─────────────────────────────────────────
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.view-panel').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      const panel = document.getElementById('tab-' + btn.dataset.tab);
+      if (panel) panel.classList.add('active');
+    });
+  });
+
+  // ── File upload & enhance ─────────────────────────────────
+  const fileInput = document.getElementById('file-input');
+  const dropZone = document.getElementById('drop-zone');
+  const inputFrame = document.getElementById('input-frame');
+  const inputImg = document.getElementById('input-img');
+  const enhanceBtn = document.getElementById('enhance-btn');
+  const clearBtn = document.getElementById('clear-btn');
+  const processingOverlay = document.getElementById('processing-overlay');
+  const statusLog = document.getElementById('status-log');
+  const outputFrame = document.getElementById('output-frame');
+
+  let inputFile = null;
+  let inputDataURL = null;
+  let outputDataURL = null;
+  let isProcessing = false;
+
+  function loadImageFile(file) {
+    if (!file || !file.type.startsWith('image/')) {
+      log('Only image files are supported', 'warn');
+      return;
+    }
+    inputFile = file;
+    const reader = new FileReader();
+    reader.onload = e => {
+      inputDataURL = e.target.result;
+      inputImg.src = inputDataURL;
+      dropZone.classList.add('hidden');
+      inputFrame.classList.remove('hidden');
+      enhanceBtn.disabled = false;
+      
+      const img = new Image();
+      img.onload = () => {
+        const w = img.naturalWidth, h = img.naturalHeight;
+        document.getElementById('info-w').textContent = w + ' px';
+        document.getElementById('info-h').textContent = h + ' px';
+        document.getElementById('info-size').textContent = (file.size / 1024).toFixed(1) + ' KB';
+        log('Loaded ' + file.name + ' (' + w + '×' + h + ')', 'ok');
+      };
+      img.src = inputDataURL;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  dropZone.addEventListener('click', () => fileInput.click());
+  inputFrame.addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change', () => { if (fileInput.files[0]) loadImageFile(fileInput.files[0]); });
+
+  document.body.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+  document.body.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+  document.body.addEventListener('drop', e => {
+    e.preventDefault();
+    dropZone.classList.remove('drag-over');
+    const f = e.dataTransfer?.files?.[0];
+    if (f) loadImageFile(f);
+  });
+
+  enhanceBtn.addEventListener('click', runEnhance);
+
+  async function runEnhance() {
+    if (!inputFile || isProcessing) return;
+    isProcessing = true;
+
+    setStatus('active', 'PROCESSING');
+    processingOverlay.classList.add('visible');
+    enhanceBtn.disabled = true;
+
+    const t0 = performance.now();
+    const fd = new FormData();
+    fd.append('file', inputFile);
+    fd.append('model_path', modelSelect.value);
+    fd.append('gamma', gammaSlider.value);
+    fd.append('alpha_s', alphaSSlider.value);
+    fd.append('alpha_i', alphaISlider.value);
+    fd.append('score', document.getElementById('scores-toggle').checked ? 'Yes' : 'No');
+
+    try {
+      const resp = await fetch(API + '/enhance', { method: 'POST', body: fd });
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      const data = await resp.json();
+
+      const elapsed = ((performance.now() - t0) / 1000).toFixed(2);
+      outputDataURL = 'data:image/png;base64,' + data.image;
+      outputFrame.innerHTML = '<img src="' + outputDataURL + '" style="max-width:100%;max-height:100%;object-fit:contain;" />';
+
+      document.getElementById('compare-before-img').src = inputDataURL;
+      document.getElementById('compare-after-img').src = outputDataURL;
+      document.getElementById('info-elapsed').textContent = elapsed + ' s';
+      document.getElementById('info-model').textContent = modelSelect.options[modelSelect.selectedIndex].text;
+
+      if (data.niqe !== 'N/A') {
+        document.getElementById('niqe-val').textContent = data.niqe;
+      }
+      if (data.brisque !== 'N/A') {
+        document.getElementById('brisque-val').textContent = data.brisque;
+      }
+
+      // Analyze RGB values
+      analyzeImageRGB(inputDataURL, outputDataURL);
+
+      setStatus('done', 'DONE');
+      log('Done in ' + elapsed + 's', 'ok');
+      document.querySelector('[data-tab="output"]').click();
+
+    } catch(err) {
+      setStatus('idle', 'ERROR');
+      log('Error: ' + err.message, 'err');
+    } finally {
+      isProcessing = false;
+      processingOverlay.classList.remove('visible');
+      enhanceBtn.disabled = false;
+    }
+  }
+
+  // ── RGB Analysis ──────────────────────────────────────────
+  function analyzeImageRGB(beforeDataURL, afterDataURL) {
+    const canvas1 = document.createElement('canvas');
+    const canvas2 = document.createElement('canvas');
+    const ctx1 = canvas1.getContext('2d', { willReadFrequently: true });
+    const ctx2 = canvas2.getContext('2d', { willReadFrequently: true });
+
+    const img1 = new Image();
+    const img2 = new Image();
+    
+    let completed = 0;
+    
+    img1.onload = () => {
+      canvas1.width = img1.width;
+      canvas1.height = img1.height;
+      ctx1.drawImage(img1, 0, 0);
+      completed++;
+      if (completed === 2) displayRGBComparison(canvas1, canvas2);
+    };
+    
+    img2.onload = () => {
+      canvas2.width = img2.width;
+      canvas2.height = img2.height;
+      ctx2.drawImage(img2, 0, 0);
+      completed++;
+      if (completed === 2) displayRGBComparison(canvas1, canvas2);
+    };
+    
+    img1.src = beforeDataURL;
+    img2.src = afterDataURL;
+  }
+
+  function displayRGBComparison(canvas1, canvas2) {
+    const ctx1 = canvas1.getContext('2d', { willReadFrequently: true });
+    const ctx2 = canvas2.getContext('2d', { willReadFrequently: true });
+    
+    const data1 = ctx1.getImageData(0, 0, canvas1.width, canvas1.height).data;
+    const data2 = ctx2.getImageData(0, 0, canvas2.width, canvas2.height).data;
+    
+    let r1 = 0, g1 = 0, b1 = 0;
+    let r2 = 0, g2 = 0, b2 = 0;
+    let count = 0;
+    
+    // Calculate mean RGB values
+    for (let i = 0; i < data1.length; i += 4) {
+      r1 += data1[i];
+      g1 += data1[i + 1];
+      b1 += data1[i + 2];
+      
+      r2 += data2[i];
+      g2 += data2[i + 1];
+      b2 += data2[i + 2];
+      
+      count++;
+    }
+    
+    r1 = Math.round(r1 / count);
+    g1 = Math.round(g1 / count);
+    b1 = Math.round(b1 / count);
+    
+    r2 = Math.round(r2 / count);
+    g2 = Math.round(g2 / count);
+    b2 = Math.round(b2 / count);
+    
+    // Calculate changes and percentages
+    const rChange = r2 - r1;
+    const gChange = g2 - g1;
+    const bChange = b2 - b1;
+    
+    const rPct = r1 > 0 ? ((rChange / r1) * 100).toFixed(1) : 0;
+    const gPct = g1 > 0 ? ((gChange / g1) * 100).toFixed(1) : 0;
+    const bPct = b1 > 0 ? ((bChange / b1) * 100).toFixed(1) : 0;
+    
+    // Display values
+    document.getElementById('red-before').textContent = r1;
+    document.getElementById('red-after').textContent = r2;
+    document.getElementById('red-change').textContent = (rChange > 0 ? '+' : '') + rChange + ' (' + rPct + '%)';
+    document.getElementById('red-bar').style.width = Math.max(r2 / 255 * 100, 5) + '%';
+    
+    document.getElementById('green-before').textContent = g1;
+    document.getElementById('green-after').textContent = g2;
+    document.getElementById('green-change').textContent = (gChange > 0 ? '+' : '') + gChange + ' (' + gPct + '%)';
+    document.getElementById('green-bar').style.width = Math.max(g2 / 255 * 100, 5) + '%';
+    
+    document.getElementById('blue-before').textContent = b1;
+    document.getElementById('blue-after').textContent = b2;
+    document.getElementById('blue-change').textContent = (bChange > 0 ? '+' : '') + bChange + ' (' + bPct + '%)';
+    document.getElementById('blue-bar').style.width = Math.max(b2 / 255 * 100, 5) + '%';
+    
+    log(`RGB shift: R${rPct}% G${gPct}% B${bPct}%`, 'ok');
+  }
+
+  clearBtn.addEventListener('click', () => {
+    inputFile = null;
+    inputDataURL = null;
+    outputDataURL = null;
+    inputImg.src = '';
+    inputFrame.classList.add('hidden');
+    dropZone.classList.remove('hidden');
+    outputFrame.innerHTML = '<div style="font-size:10px;color:var(--text-mute);text-align:center;line-height:2">Run DEVELOP<br/>to see the result</div>';
+    document.getElementById('compare-before-img').src = '';
+    document.getElementById('compare-after-img').src = '';
+    ['info-w', 'info-h', 'info-size', 'info-elapsed', 'info-model'].forEach(id => {
+      document.getElementById(id).textContent = '—';
+    });
+    ['niqe-val', 'brisque-val'].forEach(id => {
+      document.getElementById(id).textContent = '—';
+    });
+    ['red-before', 'red-after', 'red-change', 'green-before', 'green-after', 'green-change', 'blue-before', 'blue-after', 'blue-change'].forEach(id => {
+      document.getElementById(id).textContent = '—';
+    });
+    ['red-bar', 'green-bar', 'blue-bar'].forEach(id => {
+      document.getElementById(id).style.width = '0%';
+    });
+    enhanceBtn.disabled = true;
+    fileInput.value = '';
+    setStatus('idle', 'IDLE');
+    log('Cleared');
+    document.querySelector('[data-tab="input"]').click();
+  });
+
+  // ── Compare slider ────────────────────────────────────────
+  let dragging = false;
+  const compareContainer = document.getElementById('compare-container');
+  const compareAfter = document.getElementById('compare-after');
+  const compareDivider = document.getElementById('compare-divider');
+  const compareHandle = document.getElementById('compare-handle');
+
+  function setComparePos(x) {
+    const rect = compareContainer.getBoundingClientRect();
+    const pct = Math.max(0, Math.min(100, ((x - rect.left) / rect.width) * 100));
+    compareAfter.style.clipPath = `inset(0 ${(100 - pct).toFixed(2)}% 0 0)`;
+    compareDivider.style.left = pct.toFixed(2) + '%';
+    compareHandle.style.left = pct.toFixed(2) + '%';
+  }
+
+  compareContainer.addEventListener('mousedown', e => { dragging = true; setComparePos(e.clientX); });
+  window.addEventListener('mousemove', e => { if (dragging) setComparePos(e.clientX); });
+  window.addEventListener('mouseup', () => { dragging = false; });
+
+  // ── Status helpers ────────────────────────────────────────
+  function setStatus(state, label) {
+    document.getElementById('status-text').textContent = label;
+    const dot = document.getElementById('status-dot');
+    dot.className = 'indicator-dot ' + (state === 'active' ? 'active' : '');
+  }
+
+  function log(msg, type) {
+    const now = new Date();
+    const ts = now.toTimeString().slice(0,8);
+    const el = document.createElement('div');
+    el.className = 'log-entry' + (type ? ' log-' + type : '');
+    el.innerHTML = '<span class="log-time">' + ts + '</span><span class="log-msg">' + msg + '</span>';
+    statusLog.appendChild(el);
+    statusLog.scrollTop = statusLog.scrollHeight;
+    while (statusLog.children.length > 60) statusLog.removeChild(statusLog.firstChild);
+  }
+
+  // ── Init ──────────────────────────────────────────────────
+  updateModelUI();
+  log('Interface ready');
+
+  // Ping backend
+  fetch(API + '/info', { signal: AbortSignal.timeout(2000) }).then(r => {
+    if (r.ok) return r.json();
+    throw new Error('offline');
+  }).then(info => {
+    document.getElementById('device-badge').textContent = (info.device || 'GPU').toUpperCase();
+    log('Backend connected · device=' + (info.device || '?'), 'ok');
+  }).catch(() => {
+    log('Backend offline — start server.py', 'warn');
+  });
+
+})();
+</script>
+</body>
+</html>

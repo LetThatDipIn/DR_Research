@@ -1,0 +1,27 @@
+{
+  "mode": "perimage",
+  "input_dir": "/mnt/Storage/dataformajor/extension/diabetic/enhanced_train_test4",
+  "output_dir": "/mnt/Storage/Projects/Major project current/results/paper_stats/sme_perimage_outputs",
+  "n_input": 9188,
+  "mu_ref": [
+    0.49836020171642303,
+    0.33962929248809814,
+    0.2461879476904869
+  ],
+  "sigma_ref": [
+    0.13284238427877426,
+    0.09239383786916733,
+    0.06454440578818321
+  ],
+  "before_mean_of_means": [
+    0.6258803979300277,
+    0.41637216199272137,
+    0.27627114826062443
+  ],
+  "after_mean_of_means": [
+    0.4994871429192338,
+    0.339775514153169,
+    0.24602159589845737
+  ],
+  "mask_threshold": 0.08
+}
